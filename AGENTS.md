@@ -7,7 +7,9 @@ O objetivo final é um clone do [TabNews](https://tabnews.com.br) construído co
 ## Stack
 
 - Next.js (App Router), React
-- JavaScript puro (sem TypeScript, Tailwind ou ESLint)
+- JavaScript puro (sem TypeScript ou Tailwind)
+- ESLint com `eslint-config-next` (flat config em `eslint.config.mjs`)
+- Prettier (config padrão), integrado ao ESLint via `eslint-config-prettier`
 
 ## Comandos
 
@@ -15,6 +17,8 @@ O objetivo final é um clone do [TabNews](https://tabnews.com.br) construído co
 npm run dev     # servidor de desenvolvimento
 npm run build   # build de produção
 npm start       # serve o build
+npm run lint    # roda o ESLint
+npm run format  # formata o código com o Prettier
 ```
 
 ## Convenções
