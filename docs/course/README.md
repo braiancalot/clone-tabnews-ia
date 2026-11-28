@@ -1,0 +1,30 @@
+# Course playbook
+
+The order of what was done in this project, to repeat in a new one. The detailed version, meant to be handed to an agent, is in [`agent.md`](agent.md).
+
+## Steps
+
+1. **Set up Claude Code**: `/config` and `/terminal-setup` before starting.
+2. **Any simple site**: only to test the environment, repository and deploy. The content does not matter.
+3. **Migrate to Next.js with a pinned version**: minimal code, modern conventions, code in English and UI in PT-BR. Commit and push.
+4. **Let the agent discover the project and document it**: ask "what project is this?", have it save the answer to `CLAUDE.md`, move the content to `AGENTS.md` (`CLAUDE.md` only imports `@AGENTS.md`) and trim it.
+5. **A real "under construction" page**: the product tagline, live data from the public TabNews API, a link to the official site and confetti (`react-confetti`).
+6. **Chrome + Chrome DevTools MCP** at user scope, so the agent can see the page in a browser.
+7. **Measure performance the way a visitor sees it**: a baseline before optimizing.
+8. **Install the `vercel-react-best-practices` skill** (`vercel-labs/agent-skills`) and commit it to the repository.
+9. **Review performance using the skill**, apply what makes sense, measure again and compare with the baseline.
+10. **ESLint** following the official Next.js docs, without fixing the errors yet.
+11. **Prettier** integrated with ESLint (`eslint-config-prettier`), then format everything.
+12. **Pre-commit with Husky + lint-staged** running ESLint and Prettier, tested in a temporary clone with failing and passing cases.
+
+## Prompting lessons
+
+- **Pinned version and official docs.** "Next.js versão 16.2.12", "siga a documentação oficial da versão instalada". This keeps the agent from using what it remembers about older versions.
+- **Limit the scope.** "Da forma mais simples possível, com o mínimo de código", "ainda não corrija os erros". Each request does one thing, and the next step gets its own prompt.
+- **Ask for proof.** "Teste num clone temporário casos de erro e de sucesso e me mostre o resultado". The agent hands over the evidence together with the change.
+- **Measure before optimizing.** First "meça como um visitante veria", then "revise e aplique o que fizer sentido", and finally "meça novamente e compare".
+- **Name the tool.** Asking only "revise a performance" made the agent ignore the skill. It worked with "usando a SKILL da Vercel".
+- **Let the agent discover before documenting.** "Que projeto é esse?" and then "coloque no CLAUDE.md o que você acabou de descobrir". The docs come from the code, not from your memory.
+- **Global instructions hold only what always applies.** "Remova o que tem prazo de validade curto e o que não é genérico o suficiente para todas as sessões e todos os agentes".
+- **State the outcome, not the how.** "Configurado para esse ambiente", "da forma que um visitante veria". The agent inspects the environment and picks the setup.
+- **One commit per topic.** Different things go in separate commits, for example the skill in one commit and the new page in another.

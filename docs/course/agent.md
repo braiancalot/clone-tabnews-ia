@@ -1,0 +1,168 @@
+# Course playbook: agent version
+
+Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), in order, so the same technical foundation can be replicated in another project. Each step has the goal, the prompt used (verbatim, in Portuguese, original typos kept), what was done, the decisions and the pitfalls.
+
+**How to use:** run the steps in order, one at a time. Adapt names, versions and copy to the new project, but keep the same tools. Before each step, check the installed version and follow its official docs (usually under `node_modules/<package>/`), not what you remember from older versions.
+
+**Original environment:** Ubuntu 24.04 on WSL2 with WSLg, Node 24, GitHub repository with direct pushes to `main`.
+
+---
+
+## 1. Set up Claude Code
+
+- **Commands:** `/config` and `/terminal-setup`.
+- **Goal:** get the terminal ready (for example, Shift+Enter for a new line) before working.
+
+## 2. A simple site to test the environment
+
+- **Goal:** have anything running to validate the repository, environment and deploy. The content does not matter and is thrown away later.
+- **Prompt:** written by the student, not taken from the course. It was a notification sound generator in a single `index.html`, served with `python3 -m http.server`.
+- **When replicating:** any static page works.
+
+## 3. Migrate to Next.js with a pinned version
+
+- **Prompt:**
+  > Migre este site para o Next.js versão 16.2.12, da forma mais simples possível, com o minimo de codigo necessário. seguindo as convenções modernas do Next.js. Aproveite e deixe o código todo em ingles, mas interface em PTBR mesmo
+- **What was done:**
+  - `package.json` written by hand, with `next@16.2.12`, `react` and `react-dom` and the `dev`, `build` and `start` scripts.
+  - App Router with `app/layout.js`, `app/page.js` and `app/globals.css`, in plain JavaScript (no TypeScript, no Tailwind).
+  - `.gitignore` with `node_modules/`, `.next/` and `next-env.d.ts`.
+  - Checked with `npm run build` and `npm start`.
+- **Follow-up:**
+  > Pode apagar o index.html, commitar tudo e mandar para a main do github
+- **Commit:** `Migrate tone picker to Next.js 16.2.12`.
+
+## 4. Let the agent discover the project and document it (CLAUDE.md → AGENTS.md)
+
+- **Prompts, in sequence:**
+  1. > Que projeto é esse que estamos construindo?
+  2. > Crie um arquivo CLAUDE.md no diretorio desse projeto e coloque dentro dele o que você acabou de descrobrir
+     >
+     > Sibre sua hipotese, isso mesmo, essa implementação inciial é apenas para testar o ambiente, deploy, etc.. Faz parte de um curso
+  3. > Crie um arquivo AGENTS.md no diretorio desse projeto e copie para denttro dele o conteudo do CLAUDE.md. DEpois remova o conteudo do CLAUDE.md e no lugar dele apenas importe o novo arquivo da seguinte forma: @AGENTS.md
+  4. > Remova do agents.md as informações que têm prazo de validade curto, como a que fala sobre o estado atual do projeto e também as que não são genéricas o suficiente para serem úteis em todas as sessões e para todos os agentes.
+  5. Fine-tuning: drop code and UI details, keep "minimal code and modern Next.js conventions".
+  6. > Envie essas alterações para a branch principal do repositório remoto do GitHub.
+- **Result:** `CLAUDE.md` contains only `@AGENTS.md`. `AGENTS.md` holds the context (TabNews clone, curso.dev), the stack, the commands and the conventions.
+- **Why:** `AGENTS.md` is read by any agent, not only Claude. The file should hold only what applies to every session.
+- **Commit:** `Add AGENTS.md with project instructions and import it from CLAUDE.md`.
+
+## 5. "Under construction" page
+
+- **Prompt:**
+  > Substitua a página inicial e todo o site, na verdade, por uma página "Em Construção" com a frase: "Estamos neste exato momento reconstruindo o TabNews, um lugar na internet para quem trabalha com tecnologia e precisa consumir conteúdos com valor concreto". Embaixo dela, mostra o total de conteúdos publicados no Tabnews, lido da API pública a cada acesso. e coloque um link para o site oficial. Ao carregar, a página deve disparar uma animação de confete com a biblioteca react-confetti.
+- **What was done:**
+  - The old code was removed.
+  - `npm install react-confetti`.
+  - `app/page.js` became a Server Component that fetches `https://www.tabnews.com.br/api/v1/contents?per_page=1&strategy=new` and reads the total from the `x-pagination-total-rows` header. If the API fails, it shows a message.
+  - The confetti lives in a separate Client Component, `app/Celebration.js`.
+- **See it running:** "roda o dev server para eu ver", which runs `npm run dev`.
+- **Commit:** `Replace tone picker with TabNews under-construction page`.
+
+## 6. Install Chrome and the Chrome DevTools MCP
+
+- **Prompt:**
+  > instale o Google Chrome e adicione o mcp do Chorme devtools no escopo do usuário, configurado para esse ambiente.
+- **Commands:**
+  ```bash
+  claude mcp add chrome-devtools --scope user -- npx -y chrome-devtools-mcp@latest
+  wget -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+  sudo apt install -y /tmp/chrome.deb && google-chrome --version
+  ```
+- **Decisions:**
+  - `user` scope: the MCP applies to every project and stays out of the repository.
+  - With WSLg, Chrome opens a visible window on Windows, so `--headless` is not needed. To run without a window or isolate the profile, add `--headless` and/or `--isolated`.
+- **Pitfalls:**
+  - The agent cannot run `sudo` with a password, not even through `!`. The user has to run `apt install` in a separate terminal.
+  - Restart Claude Code to load the `mcp__chrome-devtools__*` tools and check with `/mcp`.
+
+## 7. Measure performance (baseline)
+
+- **Prompt:**
+  > Meça a performance da nossa pagina incial no navegador da forma que um visitante veria ela.
+- **How it was measured:**
+  - Production build (`npm run build` + `npm start` on a free port), not the dev server.
+  - With the MCP: a new tab with no cache, `performance_start_trace` with no throttling, then mobile emulation (slow 4G, 4x CPU) and another trace.
+  - `performance_analyze_insight`, network requests and console were also checked.
+  - Metrics: TTFB, LCP, CLS, TBT and compressed JS downloaded.
+- **Pitfalls:**
+  - A port may be taken by an old server from another folder. Check with `ss -ltnp` and `readlink /proc/<pid>/cwd`.
+  - Shut the server down at the end.
+
+## 8. Install the Vercel skill
+
+- **How it was done:** from the terminal, with no recorded prompt. The `vercel-react-best-practices` skill comes from `vercel-labs/agent-skills` (`skills/react-best-practices`), via the `skills` CLI (`npx skills add vercel-labs/agent-skills`, picking that skill).
+- **Generated structure, all committed:**
+  - `.agents/skills/vercel-react-best-practices/`, with the content.
+  - `.claude/skills/vercel-react-best-practices`, a symlink to the folder above.
+  - `skills-lock.json`, with the source and hash.
+- **Commit:** `Add vercel-react-best-practices agent skill`, separate from the page commit.
+
+## 9. Review performance with the skill and measure again
+
+- **Prompt that worked:**
+  > Revise a página inicial em busca de melhores de performance e aplique o que fizer sentido, usando a SKILL da vercel
+- **Lesson:** the first version, without "usando a SKILL da vercel", made the agent review on its own without loading the skill. Name the skill.
+- **What was applied:**
+  - `fetch` with `next: { revalidate: 60 }` instead of `cache: "no-store"`. The route became static, refreshed every 60 s.
+  - `signal: AbortSignal.timeout(3000)` on the `fetch`.
+  - `react-confetti` loaded via `next/dynamic` with `ssr: false`.
+  - Passive `resize` listener.
+  - The confetti respects `prefers-reduced-motion`.
+  - The component unmounts when the animation ends (`onConfettiComplete`).
+- **Comparison:**
+  > Meça novamente a performance da pagina inicial e compare com os resultados de antes
+- **Result:**
+  - Desktop: TTFB went from ~63 ms to ~6 ms and LCP from 136 ms to 77 ms.
+  - Slow mobile: practically unchanged, because the network is the bottleneck.
+  - Present the comparison as a before/after table and call out what is noise.
+
+## 10. ESLint
+
+- **Prompt:**
+  > Configure o ESLint neste projeto seguindo a documentação oficial do Next.js. Ainda não corrija os erros.
+- **What was done:**
+  - Docs read from `node_modules/next/dist/docs/01-app/03-api-reference/05-config/03-eslint.md`.
+  - `npm i -D eslint eslint-config-next@<same version as next>`.
+  - Flat config in `eslint.config.mjs`, with `defineConfig` and `globalIgnores` from `eslint/config` and `...nextVitals` from `eslint-config-next/core-web-vitals`.
+  - Ignores: `.next/**`, `out/**`, `build/**`, `next-env.d.ts`.
+  - Script `"lint": "eslint"`.
+  - `AGENTS.md` updated (stack and commands).
+- **Follow-up question:** "teve algum problema no codigo que precisa ser corrido para se adequar?". Run the linter and report.
+
+## 11. Prettier
+
+- **Prompt:**
+  > Configure o Prettier neste projeto e formate os arquivos
+- **What was done:**
+  - `npm i -D --save-exact prettier` and `npm i -D eslint-config-prettier`.
+  - `.prettierrc` with `{}` (default config).
+  - `.prettierignore` with `.agents/`, `.claude/`, `skills-lock.json` and `package-lock.json`, so third-party and generated files are not reformatted.
+  - In `eslint.config.mjs`, `import prettier from "eslint-config-prettier/flat"` added after `...nextVitals`.
+  - Scripts `"format": "prettier . --write"` and `"format:check": "prettier . --check"`.
+  - Run the formatter and update `AGENTS.md`.
+- **Follow-up:** "faça o commit e push na main".
+- **Commit:** `Configure ESLint and Prettier`.
+
+## 12. Pre-commit with Husky and lint-staged
+
+- **Prompt:**
+  > Configure um hook de pre-commit com o Husky e o lint-staged, que rode o ESLint e Prettier. Siga a documentação oficial da versão instalada. No fim, teste num clone temporario casos de erro e de sucesso na formatação e no lint e me mostre o resultado.
+- **What was done:**
+  - `npm install --save-dev husky lint-staged`.
+  - Docs read from the `README.md` files in `node_modules/husky` and `node_modules/lint-staged`.
+  - `npx husky init`, which creates `.husky/pre-commit` and the `"prepare": "husky"` script.
+  - `.husky/pre-commit` containing only `npx lint-staged`.
+  - `.lintstagedrc.json`:
+    ```json
+    {
+      "*.{js,jsx,mjs,cjs}": ["eslint --fix", "prettier --write"],
+      "!(*.{js,jsx,mjs,cjs})": "prettier --ignore-unknown --write"
+    }
+    ```
+- **Test:**
+  - `git clone` of the repository into a temporary folder, `npm install` and a test author via `GIT_AUTHOR_*` variables.
+  - Cases tested: a badly formatted file (fixed automatically), a lint error (commit blocked) and a clean file (passes).
+  - Show the output of each case.
+- **Follow-up:** "faça commit e push na main".
+- **Commit:** `Add pre-commit hook with Husky and lint-staged`.
