@@ -186,3 +186,22 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - Most `eslint-config-next` rules (like `no-unused-vars`) are warnings, and `eslint` only fails on errors. Pick a rule that is an `error` for the test.
   - The pre-commit hook from step 12 blocks or auto-fixes the intentional errors, so the test commit skips it with `--no-verify`.
 - **Commit:** `Add linting workflow for pull requests`.
+
+## 14. Ruleset to require the checks on `main`
+
+- **Prompt:** none. The user created it by hand in the GitHub UI (Settings → Rules → Rulesets → New branch ruleset). The agent then read it back to document it:
+  > Primeiro, eu quero que você veja se você consegue ver essa regra e tudo que eu botei nela.
+- **Configuration** (read with `gh api repos/<owner>/<repo>/rulesets` and `gh api repos/<owner>/<repo>/rulesets/<id>`):
+  - Name `main`, target `branch`, enforcement `active`.
+  - Target branches: `~DEFAULT_BRANCH`.
+  - Bypass list: empty, so not even the owner can bypass.
+  - Rules:
+    - `deletion`: blocks deleting the branch.
+    - `non_fast_forward`: blocks force pushes.
+    - `pull_request`: a PR is required, with 0 approvals. Allowed merge methods: merge, squash and rebase. Other review options off, except `require_extra_approval_for_unattributed_changes`, which was on.
+    - `required_status_checks`: `ESLint` and `Prettier` (the job names from step 13), from GitHub Actions (`integration_id` 15368). `strict_required_status_checks_policy` (require the branch to be up to date) off.
+- **Decisions and pitfalls:**
+  - The required check names are the job `name:` values in the workflow. The checks must have run at least once (step 13's PR) to show up in the UI picker.
+  - From this step on, direct pushes to `main` are blocked. Every change goes through a branch and a PR.
+  - The agent can read rulesets with `gh api`, so ask it to read them back instead of describing the setup by hand.
+- **Commit:** `Document main branch ruleset in course playbook`.

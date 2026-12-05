@@ -17,6 +17,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 11. **Prettier** integrated with ESLint (`eslint-config-prettier`), then format everything.
 12. **Pre-commit with Husky + lint-staged** running ESLint and Prettier, tested in a temporary clone with failing and passing cases.
 13. **GitHub Actions workflow** running ESLint and Prettier on every pull request, tested with a PR that has one error of each.
+14. **Ruleset on `main`** (done by hand in the GitHub UI): a PR is required and the `ESLint` and `Prettier` checks must pass before merging. From here on, nothing is pushed directly to `main`.
 
 ## Prompting lessons
 
