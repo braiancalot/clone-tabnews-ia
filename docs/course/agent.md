@@ -166,3 +166,23 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - Show the output of each case.
 - **Follow-up:** "faça commit e push na main".
 - **Commit:** `Add pre-commit hook with Husky and lint-staged`.
+
+## 13. Linting workflow on GitHub Actions
+
+- **Prompts, in sequence:**
+  1. > Crie um workflow do GitHub Actions que rode as verificações do ESLint e Prettier nos pull requests
+  2. > Crie um workflow do GitHub Actions que rode as verificações do ESLint e Prettier nos pull requests. Use as versões mais recentes das actions.
+  3. > Abra um pull request com um erro do ESLint e outro do Prettier
+- **What was done:**
+  - `.github/workflows/linting.yaml`, triggered `on: pull_request`, with two parallel jobs, `eslint` and `prettier`.
+  - Each job: `actions/checkout@v7`, `actions/setup-node@v7` with `node-version: lts/*` and `cache: npm`, `npm ci`, then `npm run lint` or `npm run format:check` (the script from step 11).
+  - Latest versions checked with `gh api repos/actions/<name>/releases/latest --jq .tag_name` (checkout v7.0.1, setup-node v7.2.0). Use the major tag (`@v7`).
+  - Both commands run locally before committing.
+- **Test:**
+  - A branch with the workflow commit plus a second commit with intentional errors in `app/page.js`: an ESLint error (`let module = ...`, rule `@next/next/no-assign-module-variable`) and a Prettier error (bad formatting).
+  - Open a PR with `gh pr create` and check that both jobs fail.
+- **Decisions and pitfalls:**
+  - The first version used `@v4` from memory. Ask for the latest versions explicitly, or check the releases.
+  - Most `eslint-config-next` rules (like `no-unused-vars`) are warnings, and `eslint` only fails on errors. Pick a rule that is an `error` for the test.
+  - The pre-commit hook from step 12 blocks or auto-fixes the intentional errors, so the test commit skips it with `--no-verify`.
+- **Commit:** `Add linting workflow for pull requests`.

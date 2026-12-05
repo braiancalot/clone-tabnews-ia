@@ -16,6 +16,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 10. **ESLint** following the official Next.js docs, without fixing the errors yet.
 11. **Prettier** integrated with ESLint (`eslint-config-prettier`), then format everything.
 12. **Pre-commit with Husky + lint-staged** running ESLint and Prettier, tested in a temporary clone with failing and passing cases.
+13. **GitHub Actions workflow** running ESLint and Prettier on every pull request, tested with a PR that has one error of each.
 
 ## Prompting lessons
 
@@ -27,4 +28,5 @@ The order of what was done in this project, to repeat in a new one. The detailed
 - **Let the agent discover before documenting.** "Que projeto é esse?" and then "coloque no CLAUDE.md o que você acabou de descobrir". The docs come from the code, not from your memory.
 - **Global instructions hold only what always applies.** "Remova o que tem prazo de validade curto e o que não é genérico o suficiente para todas as sessões e todos os agentes".
 - **State the outcome, not the how.** "Configurado para esse ambiente", "da forma que um visitante veria". The agent inspects the environment and picks the setup.
+- **Ask for the latest versions.** Without "use as versões mais recentes das actions", the agent wrote `@v4` from memory. With it, the agent checked the releases on GitHub and used `@v7`.
 - **One commit per topic.** Different things go in separate commits, for example the skill in one commit and the new page in another.
