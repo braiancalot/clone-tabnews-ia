@@ -295,3 +295,25 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - Route handlers are dynamic by default in Next.js 16. The build shows `ƒ /api/v1/status`, so the data is not frozen at build time.
   - `npm test` now needs the database running (`npm run services:up`), locally and in CI.
 - **Commit:** `Add /api/v1/status route with E2E test`.
+
+## 18. Vitest plugin for ESLint
+
+- **Prompts, in sequence:**
+  1. > Adicione o plugin do Vitest ao ESLint
+  2. > Abra um PR com a rota retornando a versão errada do banco de proposito, e com um teste novo sem expect, e acompanhe os checks.
+- **What was done:**
+  - `npm install -D @vitest/eslint-plugin` (1.6.28). Its `typescript` peer dependency is optional.
+  - In `eslint.config.mjs`, `import vitest from "@vitest/eslint-plugin"` and, after `...nextVitals`, a block limited to the tests:
+    ```js
+    {
+      files: ["tests/**"],
+      ...vitest.configs.recommended,
+    },
+    ```
+  - Checked with `npx eslint --print-config tests/pages.test.js` (the rules are prefixed `vitest/`) and by piping a test with `test.only` and no `expect` into `npx eslint --stdin --stdin-filename tests/tmp.test.js`, which reported `vitest/expect-expect` and `vitest/no-focused-tests`.
+- **Test:**
+  - A branch with the commits of steps 16, 17 and 18, plus a commit that makes the route return a wrong `version` and adds a test with no `expect`.
+  - Open a PR and check that `Vitest` fails on the version and `ESLint` fails on `vitest/expect-expect`, while `Prettier` passes.
+- **Decisions and pitfalls:**
+  - The pre-commit hook would block the test with no `expect`, so the breaking commit skips it with `--no-verify`.
+- **Commit:** `Add Vitest plugin to ESLint`.

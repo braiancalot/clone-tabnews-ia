@@ -21,6 +21,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 15. **Vitest + CI**: `npm test` builds the app, starts the server, checks the home (200 and "Em construção") and a 404, then stops the server. Broken on purpose locally and in a PR to prove it fails.
 16. **Local Postgres in Docker**: Postgres 19.0 with Docker Compose, credentials in `.env.development` and an explicit Compose project name so it does not clash with other projects.
 17. **`/api/v1/status` route with an E2E test**: current time plus the database version, max connections and opened connections. New rule in `AGENTS.md`: every route needs an E2E test that hits the real server and database.
+18. **Vitest plugin for ESLint**: recommended rules on `tests/**`. Tested with a PR that returns the wrong database version and adds a test with no `expect`, so both `Vitest` and `ESLint` must fail.
 
 ## Prompting lessons
 
