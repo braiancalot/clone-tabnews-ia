@@ -205,3 +205,28 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - From this step on, direct pushes to `main` are blocked. Every change goes through a branch and a PR.
   - The agent can read rulesets with `gh api`, so ask it to read them back instead of describing the setup by hand.
 - **Commit:** `Document main branch ruleset in course playbook`.
+
+## 15. Vitest tests and the tests workflow
+
+- **Prompts, in sequence:**
+  1. > Configure o Vitest com um comando que faça o build e verifique que a home retorna 200 e mostra "Em Construção" e que um endereço que não existe retorna 404. No fim, o comando deve desligar o servidor.
+  2. > quebre o teste de proposito para ver se ta funcioanndo mesmo
+  3. > Coloque o npm test no CI, depois abra um PR com a home quevbrada de proposito e acompanhe os checks
+- **What was done:**
+  - `npm install --save-dev vitest` (5.1.2).
+  - `"test": "next build && vitest run"` in `package.json`. If the build fails, the tests do not run.
+  - `vitest.config.mjs` with only `test.globalSetup: "./tests/global-setup.js"`.
+  - `tests/global-setup.js`: spawns `node node_modules/next/dist/bin/next start -p 3100`, polls the URL with `fetch` until it answers (30 s limit), shares the URL with `provide("baseUrl", ...)` and returns a teardown that calls `server.kill()`. Vitest runs the teardown even when tests fail.
+  - `tests/pages.test.js`: reads the URL with `inject("baseUrl")`. `GET /` must return 200 and match `/>\s*em construção\s*</i`; `GET /pagina-que-nao-existe` must return 404.
+  - `npm test` added to the commands list in `AGENTS.md`.
+  - `.github/workflows/tests.yaml`: `on: pull_request`, job `vitest` named `Vitest`, same steps as the linting workflow (`checkout@v7`, `setup-node@v7` with `lts/*` and npm cache, `npm ci`), then `npm test`.
+- **Test:**
+  - Locally: change the badge in `app/page.js` to "Em reforma", run `npm test`, check that it fails with exit code 1 and that port 3100 is free afterwards (`ss -ltnp`), then `git checkout app/page.js`.
+  - In CI: a branch with the setup commit plus a second commit that breaks the badge. Open a PR and check that `Vitest` fails while `ESLint` and `Prettier` pass.
+- **Decisions and pitfalls:**
+  - Port 3100 instead of 3000, so the tests do not clash with an open `npm run dev`.
+  - Spawn Next with `process.execPath` and the Next bin directly, not through `npx` or `npm start`, so that `kill()` stops the server itself and not only a wrapper process.
+  - The first assertion (`/em construção/i` anywhere in the HTML) kept passing with the badge removed, because `metadata.title` in `app/layout.js` is "TabNews - Em construção". Only breaking it on purpose revealed this. The fixed regex requires an element whose whole text is "Em construção".
+  - The badge is lowercase "Em construção" in the HTML and shown uppercase by CSS (`text-transform`), so the match ignores case.
+  - The intentional break is a normal commit: the pre-commit hook passes, because changing text breaks no lint or formatting rule.
+- **Commit:** `Add Vitest tests for the home and 404 pages`.
