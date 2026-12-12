@@ -18,6 +18,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 12. **Pre-commit with Husky + lint-staged** running ESLint and Prettier, tested in a temporary clone with failing and passing cases.
 13. **GitHub Actions workflow** running ESLint and Prettier on every pull request, tested with a PR that has one error of each.
 14. **Ruleset on `main`** (done by hand in the GitHub UI): a PR is required and the `ESLint` and `Prettier` checks must pass before merging. From here on, nothing is pushed directly to `main`.
+15. **Vitest + CI**: `npm test` builds the app, starts the server, checks the home (200 and "Em construção") and a 404, then stops the server. Broken on purpose locally and in a PR to prove it fails.
 
 ## Prompting lessons
 
@@ -30,4 +31,5 @@ The order of what was done in this project, to repeat in a new one. The detailed
 - **Global instructions hold only what always applies.** "Remova o que tem prazo de validade curto e o que não é genérico o suficiente para todas as sessões e todos os agentes".
 - **State the outcome, not the how.** "Configurado para esse ambiente", "da forma que um visitante veria". The agent inspects the environment and picks the setup.
 - **Ask for the latest versions.** Without "use as versões mais recentes das actions", the agent wrote `@v4` from memory. With it, the agent checked the releases on GitHub and used `@v7`.
+- **Break the test on purpose.** "Quebre o teste de propósito para ver se tá funcionando mesmo". The first test passed even with the text removed, because the page title also had it. A test you have never seen fail proves nothing.
 - **One commit per topic.** Different things go in separate commits, for example the skill in one commit and the new page in another.
