@@ -19,6 +19,7 @@ npm run build   # build de produção
 npm start       # serve o build
 npm run lint    # roda o ESLint
 npm run format  # formata o código com o Prettier
+npm test        # faz o build e roda os testes (Vitest)
 ```
 
 ## Convenções
