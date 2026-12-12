@@ -18,3 +18,9 @@ describe("GET /api/v1/status", () => {
     });
   });
 });
+
+describe("GET /api/v1/status sem expect", () => {
+  test("acessa a rota mas não verifica nada", async () => {
+    await fetch(`${baseUrl}/api/v1/status`);
+  });
+});
