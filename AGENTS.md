@@ -28,3 +28,8 @@ npm run services:down  # derruba o Postgres local
 
 - Manter o código mínimo e seguir as convenções modernas do Next.js.
 - Commits e PRs sem linhas de atribuição a agentes de IA.
+
+## Testes
+
+- Toda rota precisa de um teste E2E que acessa o servidor e o banco de verdade, sem mocks: o teste faz requisições HTTP ao servidor iniciado pelo `tests/global-setup.js`, e o servidor consulta o Postgres do Docker.
+- Os testes de rotas da API ficam em `tests/` espelhando o caminho da rota, com um arquivo por método (ex.: `tests/api/v1/status/get.test.js`).
