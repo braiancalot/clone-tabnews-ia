@@ -12,7 +12,7 @@ export async function GET() {
     updated_at: new Date().toISOString(),
     dependencies: {
       database: {
-        version: "18.0",
+        version: versionResult.rows[0].server_version,
         max_connections: Number(maxConnectionsResult.rows[0].max_connections),
         opened_connections: openedConnectionsResult.rows[0].count,
       },
