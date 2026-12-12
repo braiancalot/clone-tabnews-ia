@@ -230,3 +230,37 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - The badge is lowercase "Em construção" in the HTML and shown uppercase by CSS (`text-transform`), so the match ignores case.
   - The intentional break is a normal commit: the pre-commit hook passes, because changing text breaks no lint or formatting rule.
 - **Commit:** `Add Vitest tests for the home and 404 pages`.
+
+## 16. Local Postgres in Docker
+
+- **Prompts, in sequence:**
+  1. > Instale o Postgress 19.0 para o banco local, rodando no Docker, com as credencias num .env.development.
+  2. > pode tentar novamente, recusei sem querer
+- **What was done:**
+  - Checked that the image exists with `docker manifest inspect postgres:19.0-alpine`.
+  - `infra/compose.yaml`:
+    ```yaml
+    name: clone-tabnews-ia
+
+    services:
+      database:
+        image: postgres:19.0-alpine
+        env_file:
+          - ../.env.development
+        ports:
+          - "5432:5432"
+        healthcheck:
+          test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER"]
+          interval: 1s
+          timeout: 5s
+          retries: 30
+    ```
+  - `.env.development` with `POSTGRES_HOST=localhost`, `POSTGRES_PORT=5432`, `POSTGRES_USER=local_user`, `POSTGRES_PASSWORD=local_password` and `POSTGRES_DB=local_db`. It is committed: the credentials are local only, and CI needs the file.
+  - Scripts `"services:up": "docker compose -f infra/compose.yaml up -d --wait"` and `"services:down": "docker compose -f infra/compose.yaml down"`, also listed in `AGENTS.md`.
+  - Checked with `docker compose -f infra/compose.yaml exec database psql -U local_user -d local_db -c "select version();"`.
+- **Decisions and pitfalls:**
+  - **Set `name:` in the compose file.** Without it, Compose names the project after the folder (`infra`). Another project on the same machine also had `infra/compose.yaml` with a `database` service, so `up` recreated that project's container (`postgres-dev`, Postgres 16). Its data survived in an anonymous volume, but the container was gone.
+  - The `healthcheck` lets `up --wait` return only when Postgres accepts connections. `pg_isready -h localhost` uses TCP, so it does not report ready during the image's init phase, which listens only on the Unix socket. `$$` escapes Compose interpolation, so the variable is read inside the container.
+  - A container created while port 5432 was taken started later without the port published. `up -d --force-recreate` fixed it. Check with `docker port <container>`.
+  - The agent was not allowed to run `docker rm` or `docker volume rm`, so the user ran them with `!`.
+- **Commit:** `Add local Postgres with Docker Compose`.

@@ -19,6 +19,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 13. **GitHub Actions workflow** running ESLint and Prettier on every pull request, tested with a PR that has one error of each.
 14. **Ruleset on `main`** (done by hand in the GitHub UI): a PR is required and the `ESLint` and `Prettier` checks must pass before merging. From here on, nothing is pushed directly to `main`.
 15. **Vitest + CI**: `npm test` builds the app, starts the server, checks the home (200 and "Em construção") and a 404, then stops the server. Broken on purpose locally and in a PR to prove it fails.
+16. **Local Postgres in Docker**: Postgres 19.0 with Docker Compose, credentials in `.env.development` and an explicit Compose project name so it does not clash with other projects.
 
 ## Prompting lessons
 
