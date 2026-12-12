@@ -23,7 +23,7 @@ export default async function Home() {
   return (
     <main className="page">
       <Celebration />
-      <p className="badge">Em reforma</p>
+      <p className="badge">Em construção</p>
       <h1>
         Estamos neste exato momento reconstruindo o TabNews, um lugar na
         internet para quem trabalha com tecnologia e precisa consumir conteúdos
