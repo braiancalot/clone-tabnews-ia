@@ -20,6 +20,8 @@ npm start       # serve o build
 npm run lint    # roda o ESLint
 npm run format  # formata o código com o Prettier
 npm test        # faz o build e roda os testes (Vitest)
+npm run services:up    # sobe o Postgres local no Docker (necessário para os testes)
+npm run services:down  # derruba o Postgres local
 ```
 
 ## Convenções

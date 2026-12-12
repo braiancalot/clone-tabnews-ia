@@ -9,7 +9,9 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prepare": "husky",
-    "test": "next build && vitest run"
+    "test": "next build && vitest run",
+    "services:up": "docker compose -f infra/compose.yaml up -d --wait",
+    "services:down": "docker compose -f infra/compose.yaml down"
   },
   "dependencies": {
     "next": "16.2.12",
