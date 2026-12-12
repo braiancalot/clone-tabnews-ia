@@ -264,3 +264,34 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - A container created while port 5432 was taken started later without the port published. `up -d --force-recreate` fixed it. Check with `docker port <container>`.
   - The agent was not allowed to run `docker rm` or `docker volume rm`, so the user ran them with `!`.
 - **Commit:** `Add local Postgres with Docker Compose`.
+
+## 17. `/api/v1/status` route with an E2E test
+
+- **Prompt:**
+  > Crie a rota /api/v1/status, que deve retornar a data e hora atual, e também a versão, o maximo de conexões e as conexões abertas do banco de dados. Toda rota precisa de um teste E2E, que acessa o servidor e o banco de verdade. Regiostre essa regra no AGENTS.md
+- **What was done:**
+  - `npm install pg` (8.23.1).
+  - `infra/database.js` exports `query(text, values)`: creates a `pg` `Client` from the `POSTGRES_*` variables, connects, runs the query and always calls `end()` in a `finally`.
+  - `app/api/v1/status/route.js` exports `GET`, which runs `SHOW server_version;`, `SHOW max_connections;` and `SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = $1;` (with `POSTGRES_DB`), then returns:
+    ```json
+    {
+      "updated_at": "<new Date().toISOString()>",
+      "dependencies": {
+        "database": {
+          "version": "19.0",
+          "max_connections": 100,
+          "opened_connections": 1
+        }
+      }
+    }
+    ```
+  - `tests/api/v1/status/get.test.js`: `fetch` to the route, expects 200, checks that `updated_at` round-trips through `new Date(...).toISOString()` and that `dependencies.database` equals exactly the values above.
+  - `tests/global-setup.js` calls `process.loadEnvFile(".env.development")` before spawning the server.
+  - `.github/workflows/tests.yaml` runs `npm run services:up` before `npm test`.
+  - `AGENTS.md` gets a `## Testes` section: every route needs an E2E test with no mocks, which makes HTTP requests to the server started by `tests/global-setup.js` while the server queries the Docker Postgres. API route tests mirror the route path in `tests/`, one file per method.
+- **Decisions and pitfalls:**
+  - `next start` runs in production mode and does not load `.env.development` on its own, so the test server had no credentials. The global setup loads the file into `process.env`, and the spawned server inherits it.
+  - Opening one connection per query keeps `opened_connections` at exactly 1 during the request, which makes it testable.
+  - Route handlers are dynamic by default in Next.js 16. The build shows `ƒ /api/v1/status`, so the data is not frozen at build time.
+  - `npm test` now needs the database running (`npm run services:up`), locally and in CI.
+- **Commit:** `Add /api/v1/status route with E2E test`.
