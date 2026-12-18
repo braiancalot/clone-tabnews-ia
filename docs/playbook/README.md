@@ -1,4 +1,4 @@
-# Course playbook
+# Playbook
 
 The order of what was done in this project, to repeat in a new one. The detailed version, meant to be handed to an agent, is in [`agent.md`](agent.md).
 
@@ -22,7 +22,7 @@ The order of what was done in this project, to repeat in a new one. The detailed
 16. **Local Postgres in Docker**: Postgres 19.0 with Docker Compose, credentials in `.env.development` and an explicit Compose project name so it does not clash with other projects.
 17. **`/api/v1/status` route with an E2E test**: current time plus the database version, max connections and opened connections. New rule in `AGENTS.md`: every route needs an E2E test that hits the real server and database.
 18. **Vitest plugin for ESLint**: recommended rules on `tests/**`. Tested with a PR that returns the wrong database version and adds a test with no `expect`, so both `Vitest` and `ESLint` must fail.
-19. **Neon Postgres on Vercel Preview**: `DATABASE_URL` registered by hand in Vercel for Preview. When it exists, the app uses it with SSL instead of the separate `POSTGRES_*` variables.
+19. **Neon Postgres on Vercel Preview and Production**: `DATABASE_URL` registered by hand in Vercel for each environment. When it exists, the app uses it with SSL instead of the separate `POSTGRES_*` variables. Checked `/api/v1/status` on the preview, then merged and checked it on the production domain.
 
 ## Prompting lessons
 

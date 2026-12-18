@@ -1,6 +1,6 @@
-# Course playbook: agent version
+# Playbook: agent version
 
-Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), in order, so the same technical foundation can be replicated in another project. Each step has the goal, the prompt used (verbatim, in Portuguese, original typos kept), what was done, the decisions and the pitfalls.
+Detailed log of the steps taken in the `clone-tabnews-ia` project, in order, so the same technical foundation can be replicated in another project. Each step has the goal, the prompt used (verbatim, in Portuguese, original typos kept), what was done, the decisions and the pitfalls.
 
 **How to use:** run the steps in order, one at a time. Adapt names, versions and copy to the new project, but keep the same tools. Before each step, check the installed version and follow its official docs (usually under `node_modules/<package>/`), not what you remember from older versions.
 
@@ -16,7 +16,7 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
 ## 2. A simple site to test the environment
 
 - **Goal:** have anything running to validate the repository, environment and deploy. The content does not matter and is thrown away later.
-- **Prompt:** written by the student, not taken from the course. It was a notification sound generator in a single `index.html`, served with `python3 -m http.server`.
+- **Prompt:** written by the user. It was a notification sound generator in a single `index.html`, served with `python3 -m http.server`.
 - **When replicating:** any static page works.
 
 ## 3. Migrate to Next.js with a pinned version
@@ -38,12 +38,12 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   1. > Que projeto é esse que estamos construindo?
   2. > Crie um arquivo CLAUDE.md no diretorio desse projeto e coloque dentro dele o que você acabou de descrobrir
      >
-     > Sibre sua hipotese, isso mesmo, essa implementação inciial é apenas para testar o ambiente, deploy, etc.. Faz parte de um curso
+     > Sibre sua hipotese, isso mesmo, essa implementação inciial é apenas para testar o ambiente, deploy, etc..
   3. > Crie um arquivo AGENTS.md no diretorio desse projeto e copie para denttro dele o conteudo do CLAUDE.md. DEpois remova o conteudo do CLAUDE.md e no lugar dele apenas importe o novo arquivo da seguinte forma: @AGENTS.md
   4. > Remova do agents.md as informações que têm prazo de validade curto, como a que fala sobre o estado atual do projeto e também as que não são genéricas o suficiente para serem úteis em todas as sessões e para todos os agentes.
   5. Fine-tuning: drop code and UI details, keep "minimal code and modern Next.js conventions".
   6. > Envie essas alterações para a branch principal do repositório remoto do GitHub.
-- **Result:** `CLAUDE.md` contains only `@AGENTS.md`. `AGENTS.md` holds the context (TabNews clone, curso.dev), the stack, the commands and the conventions.
+- **Result:** `CLAUDE.md` contains only `@AGENTS.md`. `AGENTS.md` holds the context (TabNews clone built with AI agents), the stack, the commands and the conventions.
 - **Why:** `AGENTS.md` is read by any agent, not only Claude. The file should hold only what applies to every session.
 - **Commit:** `Add AGENTS.md with project instructions and import it from CLAUDE.md`.
 
@@ -204,7 +204,7 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - The required check names are the job `name:` values in the workflow. The checks must have run at least once (step 13's PR) to show up in the UI picker.
   - From this step on, direct pushes to `main` are blocked. Every change goes through a branch and a PR.
   - The agent can read rulesets with `gh api`, so ask it to read them back instead of describing the setup by hand.
-- **Commit:** `Document main branch ruleset in course playbook`.
+- **Commit:** documentation only, recording the ruleset in this playbook.
 
 ## 15. Vitest tests and the tests workflow
 
@@ -318,17 +318,24 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - The pre-commit hook would block the test with no `expect`, so the breaking commit skips it with `--no-verify`.
 - **Commit:** `Add Vitest plugin to ESLint`.
 
-## 19. Neon Postgres on Vercel Preview
+## 19. Neon Postgres on Vercel Preview and Production
 
-- **Prompt:**
-  > Cadastrei na Vercel a DATABASE_URL de um banco Postgress do Neon para o Preview. Quando ela existir, prefira ela em vez das credenciais sepadas, e adicione suporte a SSL. Faça o commit e push e quando o deploy terminar me devolva o link da rota /api/v1/status do preview
-- **Before the prompt (by hand):** create a Postgres database on Neon and add its connection string as `DATABASE_URL` in the Vercel project settings, scoped to the Preview environment.
+- **Prompts, in sequence:**
+  1. > Cadastrei na Vercel a DATABASE_URL de um banco Postgress do Neon para o Preview. Quando ela existir, prefira ela em vez das credenciais sepadas, e adicione suporte a SSL. Faça o commit e push e quando o deploy terminar me devolva o link da rota /api/v1/status do preview
+  2. > Funcinou. Já cadastrei tmb a variavel para o banco de produção. Faça o merge e teste a rota no dominio de produção
+  3. > Sim. Pode voltar pra main local atualiza e apagar a branch remota e local que foi mergeada se ainda não fez
+- **Before each prompt (by hand):** create a Postgres database on Neon and add its connection string as `DATABASE_URL` in the Vercel project settings, scoped to the environment (Preview first, then Production).
 - **What was done:**
   - `infra/database.js` gets `getClientConfig()`: if `DATABASE_URL` is set, returns `{ connectionString: process.env.DATABASE_URL, ssl: true }`; otherwise the same `POSTGRES_*` config as before. `query()` builds the `Client` from it.
   - `app/api/v1/status/route.js`: the opened connections query uses `WHERE datname = current_database()` instead of `$1` with `POSTGRES_DB`.
   - Local tests still pass against the Docker Postgres (no `DATABASE_URL` locally).
   - Push the branch; Vercel builds a Preview deploy, and `/api/v1/status` on it shows the Neon database.
+  - Merge the PR with a merge commit (`gh pr merge 3 --merge`, same method as the earlier PRs), wait for the Vercel production deploy and `curl` `/api/v1/status` on the production domain (the repository homepage, `https://clone-tabnews-ia-iota-gray.vercel.app`). It returned 200 with `"version": "19.0 (d8408e8d)"` and `"max_connections": 901`, values from Neon (the local Docker returns `"19.0"` and `100`).
+  - Back on `main`: `git switch main`, `git pull --ff-only`, confirm the branch is in `git branch --merged main`, then `git push origin --delete <branch>`, `git branch -d <branch>` and `git fetch --prune`.
 - **Decisions and pitfalls:**
   - With only `DATABASE_URL` set, `POSTGRES_DB` is undefined on Vercel, so `datname = $1` would count 0 connections. `current_database()` works for both setups.
+  - Vercel reports deploys as commit statuses (context `Vercel`), not as GitHub Deployments. Watch them with `gh api repos/<owner>/<repo>/commits/<sha>/statuses`.
+  - Preview deploys are behind Vercel Authentication: without a login the URL returns 302, so the agent could not check the preview itself and the user opened it in the browser. The production domain is public.
+  - `clone-tabnews-ia.vercel.app` also answered, but the project's production domain is the one in the repository homepage. Check the domain before testing on it.
   - Neon requires SSL. `ssl: true` verifies the certificate, which works because Neon uses a publicly trusted one. SSL is not turned on for the local Docker Postgres, which has no SSL.
 - **Commit:** `Prefer DATABASE_URL with SSL for database connection`.

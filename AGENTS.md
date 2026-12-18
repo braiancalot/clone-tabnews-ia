@@ -2,7 +2,7 @@
 
 ## Contexto
 
-O objetivo final é um clone do [TabNews](https://tabnews.com.br) construído com agentes de IA, como parte do curso [curso.dev](https://curso.dev).
+O objetivo final é um clone do [TabNews](https://tabnews.com.br) construído com agentes de IA.
 
 ## Stack
 
