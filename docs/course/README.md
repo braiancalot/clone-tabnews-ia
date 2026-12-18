@@ -19,6 +19,10 @@ The order of what was done in this project, to repeat in a new one. The detailed
 13. **GitHub Actions workflow** running ESLint and Prettier on every pull request, tested with a PR that has one error of each.
 14. **Ruleset on `main`** (done by hand in the GitHub UI): a PR is required and the `ESLint` and `Prettier` checks must pass before merging. From here on, nothing is pushed directly to `main`.
 15. **Vitest + CI**: `npm test` builds the app, starts the server, checks the home (200 and "Em construção") and a 404, then stops the server. Broken on purpose locally and in a PR to prove it fails.
+16. **Local Postgres in Docker**: Postgres 19.0 with Docker Compose, credentials in `.env.development` and an explicit Compose project name so it does not clash with other projects.
+17. **`/api/v1/status` route with an E2E test**: current time plus the database version, max connections and opened connections. New rule in `AGENTS.md`: every route needs an E2E test that hits the real server and database.
+18. **Vitest plugin for ESLint**: recommended rules on `tests/**`. Tested with a PR that returns the wrong database version and adds a test with no `expect`, so both `Vitest` and `ESLint` must fail.
+19. **Neon Postgres on Vercel Preview**: `DATABASE_URL` registered by hand in Vercel for Preview. When it exists, the app uses it with SSL instead of the separate `POSTGRES_*` variables.
 
 ## Prompting lessons
 
@@ -32,4 +36,5 @@ The order of what was done in this project, to repeat in a new one. The detailed
 - **State the outcome, not the how.** "Configurado para esse ambiente", "da forma que um visitante veria". The agent inspects the environment and picks the setup.
 - **Ask for the latest versions.** Without "use as versões mais recentes das actions", the agent wrote `@v4` from memory. With it, the agent checked the releases on GitHub and used `@v7`.
 - **Break the test on purpose.** "Quebre o teste de propósito para ver se tá funcionando mesmo". The first test passed even with the text removed, because the page title also had it. A test you have never seen fail proves nothing.
+- **Turn a requirement into a project rule.** "Toda rota precisa de um teste E2E [...] Registre essa regra no AGENTS.md". The rule is written down once and every later session and agent follows it.
 - **One commit per topic.** Different things go in separate commits, for example the skill in one commit and the new page in another.

@@ -230,3 +230,105 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
   - The badge is lowercase "Em construção" in the HTML and shown uppercase by CSS (`text-transform`), so the match ignores case.
   - The intentional break is a normal commit: the pre-commit hook passes, because changing text breaks no lint or formatting rule.
 - **Commit:** `Add Vitest tests for the home and 404 pages`.
+
+## 16. Local Postgres in Docker
+
+- **Prompts, in sequence:**
+  1. > Instale o Postgress 19.0 para o banco local, rodando no Docker, com as credencias num .env.development.
+  2. > pode tentar novamente, recusei sem querer
+- **What was done:**
+  - Checked that the image exists with `docker manifest inspect postgres:19.0-alpine`.
+  - `infra/compose.yaml`:
+    ```yaml
+    name: clone-tabnews-ia
+
+    services:
+      database:
+        image: postgres:19.0-alpine
+        env_file:
+          - ../.env.development
+        ports:
+          - "5432:5432"
+        healthcheck:
+          test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER"]
+          interval: 1s
+          timeout: 5s
+          retries: 30
+    ```
+  - `.env.development` with `POSTGRES_HOST=localhost`, `POSTGRES_PORT=5432`, `POSTGRES_USER=local_user`, `POSTGRES_PASSWORD=local_password` and `POSTGRES_DB=local_db`. It is committed: the credentials are local only, and CI needs the file.
+  - Scripts `"services:up": "docker compose -f infra/compose.yaml up -d --wait"` and `"services:down": "docker compose -f infra/compose.yaml down"`, also listed in `AGENTS.md`.
+  - Checked with `docker compose -f infra/compose.yaml exec database psql -U local_user -d local_db -c "select version();"`.
+- **Decisions and pitfalls:**
+  - **Set `name:` in the compose file.** Without it, Compose names the project after the folder (`infra`). Another project on the same machine also had `infra/compose.yaml` with a `database` service, so `up` recreated that project's container (`postgres-dev`, Postgres 16). Its data survived in an anonymous volume, but the container was gone.
+  - The `healthcheck` lets `up --wait` return only when Postgres accepts connections. `pg_isready -h localhost` uses TCP, so it does not report ready during the image's init phase, which listens only on the Unix socket. `$$` escapes Compose interpolation, so the variable is read inside the container.
+  - A container created while port 5432 was taken started later without the port published. `up -d --force-recreate` fixed it. Check with `docker port <container>`.
+  - The agent was not allowed to run `docker rm` or `docker volume rm`, so the user ran them with `!`.
+- **Commit:** `Add local Postgres with Docker Compose`.
+
+## 17. `/api/v1/status` route with an E2E test
+
+- **Prompt:**
+  > Crie a rota /api/v1/status, que deve retornar a data e hora atual, e também a versão, o maximo de conexões e as conexões abertas do banco de dados. Toda rota precisa de um teste E2E, que acessa o servidor e o banco de verdade. Regiostre essa regra no AGENTS.md
+- **What was done:**
+  - `npm install pg` (8.23.1).
+  - `infra/database.js` exports `query(text, values)`: creates a `pg` `Client` from the `POSTGRES_*` variables, connects, runs the query and always calls `end()` in a `finally`.
+  - `app/api/v1/status/route.js` exports `GET`, which runs `SHOW server_version;`, `SHOW max_connections;` and `SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname = $1;` (with `POSTGRES_DB`), then returns:
+    ```json
+    {
+      "updated_at": "<new Date().toISOString()>",
+      "dependencies": {
+        "database": {
+          "version": "19.0",
+          "max_connections": 100,
+          "opened_connections": 1
+        }
+      }
+    }
+    ```
+  - `tests/api/v1/status/get.test.js`: `fetch` to the route, expects 200, checks that `updated_at` round-trips through `new Date(...).toISOString()` and that `dependencies.database` equals exactly the values above.
+  - `tests/global-setup.js` calls `process.loadEnvFile(".env.development")` before spawning the server.
+  - `.github/workflows/tests.yaml` runs `npm run services:up` before `npm test`.
+  - `AGENTS.md` gets a `## Testes` section: every route needs an E2E test with no mocks, which makes HTTP requests to the server started by `tests/global-setup.js` while the server queries the Docker Postgres. API route tests mirror the route path in `tests/`, one file per method.
+- **Decisions and pitfalls:**
+  - `next start` runs in production mode and does not load `.env.development` on its own, so the test server had no credentials. The global setup loads the file into `process.env`, and the spawned server inherits it.
+  - Opening one connection per query keeps `opened_connections` at exactly 1 during the request, which makes it testable.
+  - Route handlers are dynamic by default in Next.js 16. The build shows `ƒ /api/v1/status`, so the data is not frozen at build time.
+  - `npm test` now needs the database running (`npm run services:up`), locally and in CI.
+- **Commit:** `Add /api/v1/status route with E2E test`.
+
+## 18. Vitest plugin for ESLint
+
+- **Prompts, in sequence:**
+  1. > Adicione o plugin do Vitest ao ESLint
+  2. > Abra um PR com a rota retornando a versão errada do banco de proposito, e com um teste novo sem expect, e acompanhe os checks.
+- **What was done:**
+  - `npm install -D @vitest/eslint-plugin` (1.6.28). Its `typescript` peer dependency is optional.
+  - In `eslint.config.mjs`, `import vitest from "@vitest/eslint-plugin"` and, after `...nextVitals`, a block limited to the tests:
+    ```js
+    {
+      files: ["tests/**"],
+      ...vitest.configs.recommended,
+    },
+    ```
+  - Checked with `npx eslint --print-config tests/pages.test.js` (the rules are prefixed `vitest/`) and by piping a test with `test.only` and no `expect` into `npx eslint --stdin --stdin-filename tests/tmp.test.js`, which reported `vitest/expect-expect` and `vitest/no-focused-tests`.
+- **Test:**
+  - A branch with the commits of steps 16, 17 and 18, plus a commit that makes the route return a wrong `version` and adds a test with no `expect`.
+  - Open a PR and check that `Vitest` fails on the version and `ESLint` fails on `vitest/expect-expect`, while `Prettier` passes.
+- **Decisions and pitfalls:**
+  - The pre-commit hook would block the test with no `expect`, so the breaking commit skips it with `--no-verify`.
+- **Commit:** `Add Vitest plugin to ESLint`.
+
+## 19. Neon Postgres on Vercel Preview
+
+- **Prompt:**
+  > Cadastrei na Vercel a DATABASE_URL de um banco Postgress do Neon para o Preview. Quando ela existir, prefira ela em vez das credenciais sepadas, e adicione suporte a SSL. Faça o commit e push e quando o deploy terminar me devolva o link da rota /api/v1/status do preview
+- **Before the prompt (by hand):** create a Postgres database on Neon and add its connection string as `DATABASE_URL` in the Vercel project settings, scoped to the Preview environment.
+- **What was done:**
+  - `infra/database.js` gets `getClientConfig()`: if `DATABASE_URL` is set, returns `{ connectionString: process.env.DATABASE_URL, ssl: true }`; otherwise the same `POSTGRES_*` config as before. `query()` builds the `Client` from it.
+  - `app/api/v1/status/route.js`: the opened connections query uses `WHERE datname = current_database()` instead of `$1` with `POSTGRES_DB`.
+  - Local tests still pass against the Docker Postgres (no `DATABASE_URL` locally).
+  - Push the branch; Vercel builds a Preview deploy, and `/api/v1/status` on it shows the Neon database.
+- **Decisions and pitfalls:**
+  - With only `DATABASE_URL` set, `POSTGRES_DB` is undefined on Vercel, so `datname = $1` would count 0 connections. `current_database()` works for both setups.
+  - Neon requires SSL. `ssl: true` verifies the certificate, which works because Neon uses a publicly trusted one. SSL is not turned on for the local Docker Postgres, which has no SSL.
+- **Commit:** `Prefer DATABASE_URL with SSL for database connection`.
