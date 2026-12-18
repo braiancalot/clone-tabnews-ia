@@ -317,3 +317,18 @@ Detailed log of the steps taken in the `clone-tabnews-ia` project (curso.dev), i
 - **Decisions and pitfalls:**
   - The pre-commit hook would block the test with no `expect`, so the breaking commit skips it with `--no-verify`.
 - **Commit:** `Add Vitest plugin to ESLint`.
+
+## 19. Neon Postgres on Vercel Preview
+
+- **Prompt:**
+  > Cadastrei na Vercel a DATABASE_URL de um banco Postgress do Neon para o Preview. Quando ela existir, prefira ela em vez das credenciais sepadas, e adicione suporte a SSL. Faça o commit e push e quando o deploy terminar me devolva o link da rota /api/v1/status do preview
+- **Before the prompt (by hand):** create a Postgres database on Neon and add its connection string as `DATABASE_URL` in the Vercel project settings, scoped to the Preview environment.
+- **What was done:**
+  - `infra/database.js` gets `getClientConfig()`: if `DATABASE_URL` is set, returns `{ connectionString: process.env.DATABASE_URL, ssl: true }`; otherwise the same `POSTGRES_*` config as before. `query()` builds the `Client` from it.
+  - `app/api/v1/status/route.js`: the opened connections query uses `WHERE datname = current_database()` instead of `$1` with `POSTGRES_DB`.
+  - Local tests still pass against the Docker Postgres (no `DATABASE_URL` locally).
+  - Push the branch; Vercel builds a Preview deploy, and `/api/v1/status` on it shows the Neon database.
+- **Decisions and pitfalls:**
+  - With only `DATABASE_URL` set, `POSTGRES_DB` is undefined on Vercel, so `datname = $1` would count 0 connections. `current_database()` works for both setups.
+  - Neon requires SSL. `ssl: true` verifies the certificate, which works because Neon uses a publicly trusted one. SSL is not turned on for the local Docker Postgres, which has no SSL.
+- **Commit:** `Prefer DATABASE_URL with SSL for database connection`.
