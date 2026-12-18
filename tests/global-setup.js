@@ -17,6 +17,9 @@ async function waitForServer(timeout = 30_000) {
 }
 
 export default async function setup({ provide }) {
+  // `next start` roda em produção e não lê o .env.development sozinho.
+  process.loadEnvFile(".env.development");
+
   const server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)],
