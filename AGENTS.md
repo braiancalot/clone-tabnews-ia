@@ -29,6 +29,12 @@ npm run services:down  # derruba o Postgres local
 - Manter o código mínimo e seguir as convenções modernas do Next.js.
 - Commits e PRs sem linhas de atribuição a agentes de IA.
 
+## Fluxo de trabalho
+
+- Seguir o GitHub Flow: nunca commitar direto na `main`; toda mudança passa por uma branch e um PR.
+- Criar a branch sempre a partir da `main` atualizada (`git switch main && git pull` antes de `git switch -c <branch>`).
+- Depois do merge, apagar a branch local e a remota.
+
 ## Testes
 
 - Toda rota precisa de um teste E2E que acessa o servidor e o banco de verdade, sem mocks: o teste faz requisições HTTP ao servidor iniciado pelo `tests/global-setup.js`, e o servidor consulta o Postgres do Docker.
